@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vencipher Decryptor</title>
+    <style>
+        body { font-family: sans-serif; background: #313338; color: #dbdee1; display: flex; justify-content: center; padding: 20px; }
+        .container { background: #2b2d31; padding: 25px; border-radius: 8px; width: 100%; max-width: 500px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        h2 { color: #fff; margin-top: 0; }
+        label { display: block; margin: 15px 0 5px; font-size: 14px; color: #b5bac1; }
+        input, textarea { width: 100%; padding: 10px; border-radius: 4px; border: none; background: #1e1f22; color: #f2f3f5; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; margin-top: 20px; border: none; border-radius: 4px; background: #5865f2; color: white; font-weight: bold; cursor: pointer; }
+        button:hover { background: #4752c4; }
+        #output { margin-top: 20px; padding: 10px; background: #232428; border-left: 4px solid #5865f2; white-space: pre-wrap; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🔒 Message Decryptor</h2>
+        <label>Password (Key)</label>
+        <input type="password" id="pass" placeholder="Enter encryption key...">
+        <label>Encrypted Message (Base64)</label>
+        <textarea id="msg" rows="5" placeholder="Paste the encrypted block here..."></textarea>
+        <button onclick="handleDecrypt()">Decrypt Message</button>
+        <div id="output"></div>
+    </div>
+    <script>
+        async function deriveKey(password) {
+            const enc = new TextEncoder();
+            const hash = await crypto.subtle.digest("SHA-256", enc.encode(password));
+            return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["decrypt"]);
+        }
+        async function handleDecrypt() {
+            const pass = document.getElementById('pass').value;
+            const b64 = document.getElementById('msg').value.trim();
+            const out = document.getElementById('output');
+            try {
+                const data = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+                const iv = data.slice(0, 12);
+                const ciphertext = data.slice(12);
+                const key = await deriveKey(pass);
+                const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
+                out.innerText = new TextDecoder().decode(decrypted);
+                out.style.display = "block";
+                out.style.borderLeftColor = "#23a559";
+            } catch (e) {
+                out.innerText = "❌ Error: Invalid password or corrupted message.";
+                out.style.display = "block";
+                out.style.borderLeftColor = "#f23f43";
+            }
+        }
+    </script>
+</body>
+</html>
